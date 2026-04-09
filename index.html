@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI vs Normal Resume Analyzer</title>
+    <style>
+        /* ===== RESET & BASE STYLES ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        /* ===== MAIN CONTAINER ===== */
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+        }
+
+        /* ===== HEADER ===== */
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2rem;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1rem;
+        }
+
+        /* ===== FORM STYLES ===== */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        textarea {
+            width: 100%;
+            height: 200px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 14px;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        /* ===== BUTTONS ===== */
+        .button-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-normal {
+            background: linear-gradient(135deg, #11998e, #38ef7d);
+            color: white;
+        }
+
+        .btn-ai {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        /* ===== ERROR MESSAGE ===== */
+        .error {
+            background: #ffe6e6;
+            color: #cc0000;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        /* ===== RESULTS SECTION ===== */
+        .results {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 2px solid #eee;
+        }
+
+        .result-box {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .result-box h2 {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .result-box.normal h2 {
+            color: #11998e;
+        }
+
+        .result-box.ai h2 {
+            color: #667eea;
+        }
+
+        /* ===== SCORE DISPLAY ===== */
+        .score {
+            font-size: 2.5rem;
+            font-weight: bold;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .score.good { color: #11998e; }
+        .score.medium { color: #f39c12; }
+        .score.low { color: #e74c3c; }
+
+        /* ===== LISTS ===== */
+        .result-section {
+            margin: 15px 0;
+        }
+
+        .result-section h3 {
+            font-size: 1rem;
+            color: #555;
+            margin-bottom: 10px;
+        }
+
+        .result-section ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .result-section li {
+            padding: 8px 15px;
+            margin: 5px 0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .found li, .strengths li {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .missing li, .weaknesses li {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .suggestions li {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        /* ===== SUMMARY ===== */
+        .summary {
+            background: #e7f3ff;
+            padding: 15px;
+            border-radius: 10px;
+            color: #0066cc;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        /* ===== INFO BOX ===== */
+        .info-box {
+            background: linear-gradient(135deg, #f5f7fa, #e4e8eb);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 30px;
+        }
+
+        .info-box h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .info-box p {
+            color: #666;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <h1>📄 Resume Analyzer</h1>
+        <p class="subtitle">Compare Normal (Rule-Based) vs AI-Style Analysis</p>
+
+        <!-- Error Message (if any) -->
+        {% if error %}
+        <div class="error">⚠️ {{ error }}</div>
+        {% endif %}
+
+        <!-- Input Form -->
+        <form method="POST" action="/analyze">
+            <div class="form-group">
+                <label for="resume">Paste Your Resume Text:</label>
+                <textarea 
+                    name="resume" 
+                    id="resume" 
+                    placeholder="Paste your resume content here...
+
+Example:
+John Doe
+Software Developer
+
+Skills: Python, Java, SQL, Communication, Teamwork
+
+Experience:
+- Developed web applications using Python and Flask
+- Led a team of 5 developers
+- Managed project timelines and deliverables">{{ resume_text if resume_text else '' }}</textarea>
+            </div>
+
+            <!-- Buttons -->
+            <div class="button-group">
+                <button type="submit" name="analysis_type" value="normal" class="btn btn-normal">
+                    🔍 Analyze (Normal)
+                </button>
+                <button type="submit" name="analysis_type" value="ai" class="btn btn-ai">
+                    🤖 Analyze (AI)
+                </button>
+            </div>
+        </form>
+
+        <!-- Results Section -->
+        {% if show_normal and normal_result %}
+        <div class="results">
+            <div class="result-box normal">
+                <h2>🔍 Normal Analysis Result</h2>
+                
+                <!-- Score -->
+                <div class="score {% if normal_result.score >= 70 %}good{% elif normal_result.score >= 40 %}medium{% else %}low{% endif %}">
+                    {{ normal_result.score }}%
+                </div>
+
+                <!-- Found Skills -->
+                <div class="result-section found">
+                    <h3>✅ Skills Found ({{ normal_result.found|length }}):</h3>
+                    <ul>
+                        {% for skill in normal_result.found %}
+                        <li>{{ skill }}</li>
+                        {% else %}
+                        <li>No matching skills found</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <!-- Missing Skills -->
+                <div class="result-section missing">
+                    <h3>❌ Skills Missing ({{ normal_result.missing|length }}):</h3>
+                    <ul>
+                        {% for skill in normal_result.missing %}
+                        <li>{{ skill }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if show_ai and ai_result %}
+        <div class="results">
+            <div class="result-box ai">
+                <h2>🤖 AI Analysis Result</h2>
+                
+                <!-- Summary -->
+                <div class="summary">
+                    {{ ai_result.summary }}
+                </div>
+
+                <!-- Score -->
+                <div class="score {% if ai_result.score >= 70 %}good{% elif ai_result.score >= 50 %}medium{% else %}low{% endif %}">
+                    {{ ai_result.score }}/100
+                </div>
+
+                <!-- Strengths -->
+                <div class="result-section strengths">
+                    <h3>💪 Strengths:</h3>
+                    <ul>
+                        {% for item in ai_result.strengths %}
+                        <li>{{ item }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <!-- Weaknesses -->
+                <div class="result-section weaknesses">
+                    <h3>⚠️ Areas to Improve:</h3>
+                    <ul>
+                        {% for item in ai_result.weaknesses %}
+                        <li>{{ item }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <!-- Suggestions -->
+                <div class="result-section suggestions">
+                    <h3>💡 Suggestions:</h3>
+                    <ul>
+                        {% for item in ai_result.suggestions %}
+                        <li>{{ item }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Info Box -->
+        <div class="info-box">
+            <h3>📚 What's the Difference?</h3>
+            <p>
+                <strong>Normal Analyzer:</strong> Uses simple keyword matching. 
+                It checks if specific words exist in your text - like searching with Ctrl+F. 
+                Fast and predictable, but limited.
+            </p>
+            <br>
+            <p>
+                <strong>AI Analyzer:</strong> Simulates intelligent analysis by understanding 
+                context and patterns. It provides personalized feedback, identifies strengths/weaknesses, 
+                and gives actionable suggestions. In a real app, this would use AI APIs like OpenAI.
+            </p>
+        </div>
+    </div>
+</body>
+</html>
